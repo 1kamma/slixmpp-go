@@ -44,7 +44,7 @@ const (
 	FallbackNS        = "urn:xmpp:fallback:0"
 	ReactionsNS       = "urn:xmpp:reactions:0"
 	ReplyNS           = "urn:xmpp:reply:0"
-	MentionNS         = "urn:xmpp:mention:0"
+	MentionNS         = "urn:xmpp:mentions:0"
 	AttentionNS       = "urn:xmpp:attention:0"
 	DirectMUCInviteNS = "jabber:x:conference"
 	MessageMarkupNS   = "urn:xmpp:markup:0"
@@ -76,6 +76,12 @@ const (
 	PubSubErrorsNS = "http://jabber.org/protocol/pubsub#errors"
 )
 const (
+	DefaultSelfPingInterval = 900 * time.Second
+	DefaultSelfPingTimeout  = 30 * time.Second
+)
+    Default XEP-0410 scheduler settings, matching Slixmpp.
+
+const (
 	// PrivateXMLNS is the XEP-0049 private-storage namespace.
 	PrivateXMLNS = "jabber:iq:private"
 	// LegacyBookmarksNS is the XEP-0048 legacy bookmark namespace.
@@ -91,15 +97,22 @@ const (
 	EntityTimeNS = "urn:xmpp:time"
 )
 const DelayNS = "urn:xmpp:delay"
+const JIDEscapingNS = "jid\\20escaping"
+    JIDEscapingNS is the XEP-0106 disco feature.
+
 const RSMNS = "http://jabber.org/protocol/rsm"
 
 VARIABLES
 
 var Catalog = []Descriptor{
-	{4, "Data Forms", nil, "", ""}, {9, "Jabber-RPC", nil, "", ""}, {12, "Last Activity", nil, "", ""}, {13, "Flexible Offline Message Retrieval", nil, "", ""}, {16, "Privacy Lists", nil, "", ""}, {20, "Feature Negotiation", nil, "", ""}, {27, "Current Jabber OpenPGP Usage", nil, "", ""}, {30, "Service Discovery", nil, "", ""}, {33, "Extended Stanza Addressing", nil, "", ""}, {45, "Multi-User Chat", nil, "", ""}, {47, "In-band Bytestreams", nil, "", ""}, {48, "Bookmarks", nil, "", ""}, {49, "Private XML Storage", nil, "", ""}, {50, "Ad-Hoc Commands", nil, "", ""}, {54, "vcard-temp", nil, "", ""}, {55, "Jabber Search", nil, "", ""}, {59, "Result Set Management", nil, "", ""}, {60, "Publish-Subscribe", nil, "", ""}, {65, "SOCKS5 Bytestreams", nil, "", ""}, {66, "Out of Band Data", nil, "", ""}, {70, "Verifying HTTP Requests via XMPP", nil, "", ""}, {71, "XHTML-IM", nil, "", ""}, {77, "In-Band Registration", nil, "", ""}, {78, "Non-SASL Authentication", nil, "", ""}, {79, "Advanced Message Processing", nil, "", ""}, {80, "User Location", nil, "", ""}, {82, "XMPP Date and Time Profiles", nil, "", ""}, {84, "User Avatar", nil, "", ""}, {85, "Chat State Notifications", nil, "", ""}, {86, "Error Condition Mappings", nil, "", ""}, {91, "Legacy Delayed Delivery", nil, "", ""}, {92, "Software Version", nil, "", ""}, {95, "Stream Initiation", nil, "", ""}, {96, "SI File Transfer", nil, "", ""}, {100, "Gateway Interaction", nil, "", ""}, {106, "JID Escaping", nil, "", ""}, {107, "User Mood", nil, "", ""}, {108, "User Activity", nil, "", ""}, {115, "Entity Capabilities", nil, "", ""}, {118, "User Tune", nil, "", ""}, {122, "Data Forms Validation", nil, "", ""}, {128, "Service Discovery Extensions", nil, "", ""}, {131, "Stanza Headers and Internet Metadata", nil, "", ""}, {133, "Service Administration", nil, "", ""}, {152, "Reachability Addresses", nil, "", ""}, {153, "vCard-Based Avatars", nil, "", ""}, {163, "Personal Eventing Protocol", nil, "", ""}, {172, "User Nickname", nil, "", ""}, {184, "Message Delivery Receipts", nil, "", ""}, {186, "Invisible Command", nil, "", ""}, {191, "Blocking Command", nil, "", ""}, {196, "User Gaming", nil, "", ""}, {198, "Stream Management", nil, "", ""}, {199, "XMPP Ping", nil, "", ""}, {202, "Entity Time", nil, "", ""}, {203, "Delayed Delivery", nil, "", ""}, {221, "Data Forms Media Element", nil, "", ""}, {222, "Persistent Storage of Public Data via PubSub", nil, "", ""}, {223, "Persistent Storage of Private Data via PubSub", nil, "", ""}, {224, "Attention", nil, "", ""}, {231, "Bits of Binary", nil, "", ""}, {234, "Jingle File Transfer", nil, "", ""}, {235, "OAuth Over XMPP", nil, "", ""}, {242, "XMPP Client Compliance 2009", nil, "", ""}, {249, "Direct MUC Invitations", nil, "", ""}, {256, "Last Activity in Presence", nil, "", ""}, {257, "Client Certificate Management for SASL EXTERNAL", nil, "", ""}, {258, "Security Labels in XMPP", nil, "", ""}, {264, "Jingle Content Thumbnails", nil, "", ""}, {270, "XMPP Compliance Suites 2010", nil, "", ""}, {279, "Server IP Check", nil, "", ""}, {280, "Message Carbons", nil, "", ""}, {292, "vCard4 Over XMPP", nil, "", ""}, {297, "Stanza Forwarding", nil, "", ""}, {300, "Use of Cryptographic Hash Functions in XMPP", nil, "", ""}, {302, "XMPP Compliance Suites 2012", nil, "", ""}, {308, "Last Message Correction", nil, "", ""}, {313, "Message Archive Management", nil, "", ""}, {317, "Hats", nil, "", ""}, {319, "Last User Interaction in Presence", nil, "", ""}, {323, "Internet of Things - Sensor Data", nil, "", ""}, {325, "Internet of Things - Control", nil, "", ""}, {332, "HTTP over XMPP Transport", nil, "", ""}, {333, "Chat Markers", nil, "", ""}, {334, "Message Processing Hints", nil, "", ""}, {335, "JSON Containers", nil, "", ""}, {352, "Client State Indication", nil, "", ""}, {353, "Jingle Message Initiation", nil, "", ""}, {356, "Privileged Entity", nil, "", ""}, {359, "Unique and Stable Stanza IDs", nil, "", ""}, {363, "HTTP File Upload", nil, "", ""}, {369, "MIX-CORE", nil, "", ""}, {372, "References", nil, "", ""}, {377, "Spam Reporting", nil, "", ""}, {380, "Explicit Message Encryption", nil, "", ""}, {382, "Spoiler Messages", nil, "", ""}, {385, "Stateless Inline Media Sharing", nil, "", ""}, {394, "Message Markup", nil, "", ""}, {402, "PEP Native Bookmarks", nil, "", ""}, {403, "MIX-Presence", nil, "", ""}, {404, "MIX-ANON", nil, "", ""}, {405, "MIX-PAM", nil, "", ""}, {410, "MUC Self-Ping", nil, "", ""}, {421, "Anonymous Unique Occupant Identifiers for MUCs", nil, "", ""}, {422, "Message Fastening", nil, "", ""}, {424, "Message Retraction", nil, "", ""}, {425, "Moderated Message Retraction", nil, "", ""}, {428, "Fallback Indication", nil, "", ""}, {437, "Room Activity Indicators", nil, "", ""}, {439, "Quick Response", nil, "", ""}, {441, "Message Archive Management Preferences", nil, "", ""}, {444, "Message Reactions", nil, "", ""}, {446, "File Metadata Element", nil, "", ""}, {447, "Stateless File Sharing", nil, "", ""}, {449, "Stickers", nil, "", ""}, {454, "OMEMO Media Sharing", nil, "", ""}, {455, "Service Outage Status", nil, "", ""}, {461, "Message Replies", nil, "", ""}, {462, "PubSub Type Filtering", nil, "", ""}, {463, "MUC Affiliation Versioning", nil, "", ""}, {469, "Bookmark Pinning", nil, "", ""}, {482, "Call Invites", nil, "", ""}, {490, "Message Displayed Synchronization", nil, "", ""}, {492, "Chat Notification Settings", nil, "", ""}, {494, "Client Access Management", nil, "", ""}, {502, "MUC Activity Indicator", nil, "", ""}, {511, "Link Metadata", nil, "", ""}, {513, "Explicit Mentions", nil, "", ""},
+	{4, "Data Forms", nil, "", ""}, {9, "Jabber-RPC", nil, "", ""}, {12, "Last Activity", nil, "", ""}, {13, "Flexible Offline Message Retrieval", nil, "", ""}, {16, "Privacy Lists", nil, "", ""}, {20, "Feature Negotiation", nil, "", ""}, {27, "Current Jabber OpenPGP Usage", nil, "", ""}, {30, "Service Discovery", nil, "", ""}, {33, "Extended Stanza Addressing", nil, "", ""}, {45, "Multi-User Chat", nil, "", ""}, {47, "In-band Bytestreams", nil, "", ""}, {48, "Bookmarks", nil, "", ""}, {49, "Private XML Storage", nil, "", ""}, {50, "Ad-Hoc Commands", nil, "", ""}, {54, "vcard-temp", nil, "", ""}, {55, "Jabber Search", nil, "", ""}, {59, "Result Set Management", nil, "", ""}, {60, "Publish-Subscribe", nil, "", ""}, {65, "SOCKS5 Bytestreams", nil, "", ""}, {66, "Out of Band Data", nil, "", ""}, {70, "Verifying HTTP Requests via XMPP", nil, "", ""}, {71, "XHTML-IM", nil, "", ""}, {77, "In-Band Registration", nil, "", ""}, {78, "Non-SASL Authentication", nil, "", ""}, {79, "Advanced Message Processing", nil, "", ""}, {80, "User Location", nil, "", ""}, {82, "XMPP Date and Time Profiles", nil, "", ""}, {84, "User Avatar", nil, "", ""}, {85, "Chat State Notifications", nil, "", ""}, {86, "Error Condition Mappings", nil, "", ""}, {91, "Legacy Delayed Delivery", nil, "", ""}, {92, "Software Version", nil, "", ""}, {95, "Stream Initiation", nil, "", ""}, {96, "SI File Transfer", nil, "", ""}, {100, "Gateway Interaction", nil, "", ""}, {106, "JID Escaping", nil, "", ""}, {107, "User Mood", nil, "", ""}, {108, "User Activity", nil, "", ""}, {115, "Entity Capabilities", nil, "", ""}, {118, "User Tune", nil, "", ""}, {122, "Data Forms Validation", nil, "", ""}, {128, "Service Discovery Extensions", nil, "", ""}, {131, "Stanza Headers and Internet Metadata", nil, "", ""}, {133, "Service Administration", nil, "", ""}, {152, "Reachability Addresses", nil, "", ""}, {153, "vCard-Based Avatars", nil, "", ""}, {163, "Personal Eventing Protocol", nil, "", ""}, {172, "User Nickname", nil, "", ""}, {184, "Message Delivery Receipts", nil, "", ""}, {186, "Invisible Command", nil, "", ""}, {191, "Blocking Command", nil, "", ""}, {196, "User Gaming", nil, "", ""}, {198, "Stream Management", nil, "", ""}, {199, "XMPP Ping", nil, "", ""}, {202, "Entity Time", nil, "", ""}, {203, "Delayed Delivery", nil, "", ""}, {221, "Data Forms Media Element", nil, "", ""}, {222, "Persistent Storage of Public Data via PubSub", nil, "", ""}, {223, "Persistent Storage of Private Data via PubSub", nil, "", ""}, {224, "Attention", nil, "", ""}, {231, "Bits of Binary", nil, "", ""}, {234, "Jingle File Transfer", nil, "", ""}, {235, "OAuth Over XMPP", nil, "", ""}, {242, "XMPP Client Compliance 2009", nil, "", ""}, {249, "Direct MUC Invitations", nil, "", ""}, {256, "Last Activity in Presence", nil, "", ""}, {257, "Client Certificate Management for SASL EXTERNAL", nil, "", ""}, {258, "Security Labels in XMPP", nil, "", ""}, {264, "Jingle Content Thumbnails", nil, "", ""}, {270, "XMPP Compliance Suites 2010", nil, "", ""}, {279, "Server IP Check", nil, "", ""}, {280, "Message Carbons", nil, "", ""}, {292, "vCard4 Over XMPP", nil, "", ""}, {297, "Stanza Forwarding", nil, "", ""}, {300, "Use of Cryptographic Hash Functions in XMPP", nil, "", ""}, {302, "XMPP Compliance Suites 2012", nil, "", ""}, {308, "Last Message Correction", nil, "", ""}, {313, "Message Archive Management", nil, "", ""}, {317, "Hats", nil, "", ""}, {319, "Last User Interaction in Presence", nil, "", ""}, {323, "Internet of Things - Sensor Data", nil, "", ""}, {325, "Internet of Things - Control", nil, "", ""}, {332, "HTTP over XMPP Transport", nil, "", ""}, {333, "Chat Markers", nil, "", ""}, {334, "Message Processing Hints", nil, "", ""}, {335, "JSON Containers", nil, "", ""}, {352, "Client State Indication", nil, "", ""}, {353, "Jingle Message Initiation", nil, "", ""}, {356, "Privileged Entity", nil, "", ""}, {359, "Unique and Stable Stanza IDs", nil, "", ""}, {363, "HTTP File Upload", nil, "", ""}, {369, "MIX-CORE", nil, "", ""}, {372, "References", nil, "", ""}, {377, "Spam Reporting", nil, "", ""}, {380, "Explicit Message Encryption", nil, "", ""}, {382, "Spoiler Messages", nil, "", ""}, {385, "Stateless Inline Media Sharing", nil, "", ""}, {394, "Message Markup", nil, "", ""}, {402, "PEP Native Bookmarks", nil, "", ""}, {403, "MIX-Presence", nil, "", ""}, {404, "MIX-ANON", nil, "", ""}, {405, "MIX-PAM", nil, "", ""}, {410, "MUC Self-Ping", nil, "", ""}, {421, "Anonymous Unique Occupant Identifiers for MUCs", nil, "", ""}, {422, "Message Fastening", nil, "", ""}, {424, "Message Retraction", nil, "", ""}, {425, "Moderated Message Retraction", nil, "", ""}, {428, "Fallback Indication", nil, "", ""}, {437, "Room Activity Indicators", nil, "", ""}, {439, "Quick Response", nil, "", ""}, {441, "Message Archive Management Preferences", nil, "", ""}, {444, "Message Reactions", nil, "", ""}, {446, "File Metadata Element", nil, "", ""}, {447, "Stateless File Sharing", nil, "", ""}, {449, "Stickers", nil, "", ""}, {454, "OMEMO Media Sharing", nil, "", ""}, {455, "Service Outage Status", nil, "", ""}, {461, "Message Replies", nil, "", ""}, {462, "PubSub Type Filtering", nil, "", ""}, {463, "MUC Affiliation Versioning", nil, "", ""}, {469, "Bookmark Pinning", nil, "", ""}, {482, "Call Invites", nil, "", ""}, {490, "Message Displayed Synchronization", nil, "", ""}, {492, "Chat Notification Settings", nil, "", ""}, {494, "Client Access Management", nil, "", ""}, {502, "MUC Activity Indicator", nil, "", ""}, {511, "Link Metadata", nil, "", ""}, {513, "Intentional Mention Markup", nil, "", ""},
 }
-    Catalog mirrors the Slixmpp 1.17 plugin index. Catalog-only entries retain
+    Catalog mirrors the Slixmpp 1.18 plugin index. Catalog-only entries retain
     the familiar plugin name but advertise no service-discovery feature.
+
+var ErrFileTooBig = errors.New("xep: file exceeds the upload service maximum size")
+    ErrFileTooBig is returned by UploadFile when the service advertises a
+    smaller max-file-size than the file.
 
 
 FUNCTIONS
@@ -107,7 +120,10 @@ FUNCTIONS
 func AddAttention(message *xmpp.Message)
 func AddFallback(message *xmpp.Message, f Fallback)
 func AddHint(message *xmpp.Message, hint Hint)
-func AddMention(message *xmpp.Message, mention Mention)
+func AddMention(message *xmpp.Message, start, end int, mention Mention) error
+    AddMention attaches mention to the [start, end) body range, reusing an
+    existing markup span with the same range or creating one.
+
 func AddReference(message *xmpp.Message, reference Reference)
 func AddStanzaID(message *xmpp.Message, id, by string)
 func CorrectionID(message xmpp.Message) (string, bool)
@@ -122,17 +138,29 @@ func Int(value int) *int
 func Load(client *xmpp.Client, number int) (xmpp.Plugin, error)
     Load loads one XEP plugin by number.
 
+func LoadAll(client *xmpp.Client, exclude ...string) error
+    LoadAll loads every catalog plugin except the xep_NNNN names in exclude,
+    mirroring Slixmpp's register_plugins(exclude=...). Call RegisterAll first.
+    Catalog-only plugins load as non-advertising placeholders.
+
 func LoadDefaults(client *xmpp.Client) error
     LoadDefaults loads a practical baseline.
+
+func MentionTypeURI(t MentionType) string
+    MentionTypeURI expands a short mention type ("occupant") to its full URI
+    ("urn:xmpp:mentions:0#occupant"). Values containing ':' or '#' are kept.
 
 func OccupantID(message xmpp.Message) (string, bool)
 func ParseDateTime(value string) (time.Time, error)
     ParseDateTime parses the date-time forms accepted by XEP-0082.
 
+func ReactionsMessage(to, toID string, reactions []string, options ReactionOptions) xmpp.Message
+    ReactionsMessage builds a message setting reactions to the message toID.
+
 func ReceiptID(message xmpp.Message) (string, bool)
 func ReceiptMessage(to, id string) xmpp.Message
 func RegisterAll(client *xmpp.Client) error
-    RegisterAll registers every Slixmpp 1.17 xep_NNNN plugin name.
+    RegisterAll registers every Slixmpp 1.18 xep_NNNN plugin name.
 
 func RequestReceipt(message *xmpp.Message)
 func RetractionID(message xmpp.Message) (string, bool)
@@ -142,6 +170,9 @@ func SetDirectMUCInvite(message *xmpp.Message, room, password, reason, thread st
 func SetEncryptionInfo(message *xmpp.Message, info EncryptionInfo)
 func SetJSON(message *xmpp.Message, value any) error
 func SetMarker(message *xmpp.Message, marker Marker)
+func SetMarkup(message *xmpp.Message, markup Markup)
+    SetMarkup replaces the XEP-0394 markup of message.
+
 func SetOccupantID(message *xmpp.Message, id string)
 func SetOriginID(message *xmpp.Message, id string)
 func SetReactions(message *xmpp.Message, id string, reactions ...string)
@@ -355,6 +386,9 @@ type Descriptor struct {
     Descriptor is one Slixmpp-compatible XEP plugin entry.
 
 func Lookup(number int) (Descriptor, bool)
+
+func LookupName(name string) (Descriptor, bool)
+    LookupName finds a catalog entry by its xep_NNNN plugin name.
 
 func (d Descriptor) Name() string
 
@@ -571,10 +605,18 @@ func (u *HTTPUpload) Name() string
 func (u *HTTPUpload) RequestSlot(ctx context.Context, service, filename, mediaType string, size int64) (UploadSlot, error)
     RequestSlot requests a PUT/GET slot from an upload service.
 
+func (u *HTTPUpload) RequestSlotFrom(ctx context.Context, from, service, filename, mediaType string, size int64) (UploadSlot, error)
+    RequestSlotFrom is RequestSlot with an explicit IQ sender, for components.
+    An empty from leaves the attribute unset.
+
 func (u *HTTPUpload) Shutdown(context.Context) error
 
 func (u *HTTPUpload) Upload(ctx context.Context, slot UploadSlot, body io.Reader, size int64, mediaType string) error
     Upload performs the HTTP PUT for a previously issued slot.
+
+func (u *HTTPUpload) UploadFile(ctx context.Context, filename string, size int64, body io.Reader, options UploadFileOptions) (string, error)
+    UploadFile discovers a service (unless given), requests a slot, uploads
+    body, and returns the GET URL, mirroring Slixmpp's upload_file.
 
 type HashValue struct {
 	Algorithm string
@@ -601,6 +643,20 @@ const (
 type Identity struct{ Category, Type, Name, Lang string }
 
 type Item struct{ Fields []Field }
+
+type JIDEscaping struct{ xmpp.BasicPlugin }
+    JIDEscaping implements XEP-0106 as a plugin exposing Escape and Unescape,
+    like Slixmpp's xep_0106. The same helpers are xmpp.EscapeNode and
+    xmpp.UnescapeNode.
+
+func NewJIDEscaping() *JIDEscaping
+    NewJIDEscaping creates the XEP-0106 plugin.
+
+func (*JIDEscaping) Escape(node string) string
+    Escape applies XEP-0106 escaping to a JID node (localpart).
+
+func (*JIDEscaping) Unescape(node string) string
+    Unescape reverses XEP-0106 escaping of a JID node (localpart).
 
 type JoinOptions struct {
 	Password string
@@ -746,9 +802,18 @@ type MUCHistory struct {
 type MUCItem struct{ Affiliation, Role, JID, Nick, Reason, Actor string }
 
 type MUCSelfPing struct {
+	// Interval and Timeout are the defaults used by EnableSelfPing.
+	Interval, Timeout time.Duration
+
 	// Has unexported fields.
 }
     MUCSelfPing implements XEP-0410 using the loaded MUC and ping plugins.
+
+    Pings can be sent manually with SendSelfPing, or scheduled with
+    EnableSelfPing: the occupant is then pinged after Interval
+    of room inactivity, and "muc_ping_changed" plus the targeted
+    "muc::<room@service/nick>::ping_changed" events fire when the status
+    changes. Call UpdateNick when the nickname in a scheduled room changes.
 
 func NewMUCSelfPing() *MUCSelfPing
     NewMUCSelfPing creates a MUC self-ping plugin.
@@ -757,7 +822,18 @@ func (m *MUCSelfPing) Dependencies() []string
 
 func (m *MUCSelfPing) Description() string
 
+func (m *MUCSelfPing) DisableSelfPing(resource, from string)
+    DisableSelfPing cancels scheduled pings for resource and forgets its status.
+
+func (m *MUCSelfPing) EnableSelfPing(resource, from string, interval, timeout time.Duration)
+    EnableSelfPing schedules self-pings to resource (room@service/nick) after
+    interval of room inactivity. Empty from uses the bound JID; zero interval
+    and timeout use the plugin defaults. Enabling an existing target is a no-op.
+
 func (m *MUCSelfPing) Features() []string
+
+func (m *MUCSelfPing) GetPingStatus(resource, from string) PingStatus
+    GetPingStatus returns the last scheduled ping result for resource.
 
 func (m *MUCSelfPing) Init(client *xmpp.Client) error
 
@@ -766,7 +842,17 @@ func (m *MUCSelfPing) Name() string
 func (m *MUCSelfPing) Ping(ctx context.Context, room string) (time.Duration, error)
     Ping checks whether the current room occupant is still present.
 
+func (m *MUCSelfPing) SendSelfPing(ctx context.Context, resource, from string, timeout time.Duration) (PingStatus, error)
+    SendSelfPing sends one self-ping to resource (room@service/nick) and
+    classifies the answer per XEP-0410. from may be empty to use the bound JID;
+    timeout <= 0 uses the plugin Timeout. A non-nil error means the ping could
+    not be sent at all (for example, the stream is closed).
+
 func (m *MUCSelfPing) Shutdown(context.Context) error
+
+func (m *MUCSelfPing) UpdateNick(previous, current string)
+    UpdateNick moves scheduled pings from the previous occupant JID to the new
+    one.
 
 type MUCStatus struct {
 	Codes                                 []int
@@ -800,12 +886,22 @@ type Markup struct {
 	Codes       [][2]int
 }
 
+func GetMarkup(message xmpp.Message) (Markup, bool, error)
+    GetMarkup returns the parsed XEP-0394 markup of message, if present.
+
+func ParseMarkup(n xmpp.Node) (Markup, error)
+    ParseMarkup parses a XEP-0394 <markup/> element, including XEP-0513
+    mentions.
+
 func (m Markup) ToNode() xmpp.Node
 
 type MarkupSpan struct {
 	Start, End int
 	Styles     []string
+	Mentions   []Mention
 }
+    MarkupSpan is a XEP-0394 <span/>. Mentions carries XEP-0513 mentions
+    attached to the span.
 
 type Media struct {
 	Height, Width int
@@ -813,13 +909,60 @@ type Media struct {
 }
 
 type Mention struct {
-	URI        string
-	Start, End *int
+	// Type is the mention type; short names are expanded on serialization.
+	// Parsed mentions hold the full URI as received.
+	Type MentionType
+	// Target is the mentioned entity, e.g. an occupant-id or a JID.
+	Target string
+	Active bool
 }
+    Mention is a XEP-0513 (v0.1.1) intentional mention carried inside a XEP-0394
+    markup span.
 
-func Mentions(message xmpp.Message) ([]Mention, error)
+func ParseMention(n xmpp.Node) Mention
+    ParseMention parses a XEP-0513 <mention/> element.
 
 func (m Mention) ToNode() xmpp.Node
+
+type MentionType string
+    MentionType identifies a XEP-0513 mention target type. Constants hold the
+    short names; Mention.ToNode expands them to full type URIs.
+
+const (
+	MentionOccupant     MentionType = "occupant"
+	MentionChannel      MentionType = "channel"
+	MentionModerators   MentionType = "moderators"
+	MentionParticipants MentionType = "participants"
+	MentionVisitors     MentionType = "visitors"
+	MentionOwners       MentionType = "owners"
+	MentionAdmins       MentionType = "admins"
+	MentionMembers      MentionType = "members"
+	MentionNone         MentionType = "none"
+	MentionHats         MentionType = "hats"
+)
+func (t MentionType) Short() MentionType
+    Short returns the short form of a mention type URI in the XEP-0513
+    namespace.
+
+type MentionsPlugin struct {
+	// Has unexported fields.
+}
+    MentionsPlugin implements XEP-0513 and emits a "mention" event (with the
+    xmpp.Message as data) for each incoming message carrying a mention.
+
+func NewMentions() *MentionsPlugin
+
+func (p *MentionsPlugin) Dependencies() []string
+
+func (p *MentionsPlugin) Description() string
+
+func (p *MentionsPlugin) Features() []string
+
+func (p *MentionsPlugin) Init(c *xmpp.Client) error
+
+func (p *MentionsPlugin) Name() string
+
+func (p *MentionsPlugin) Shutdown(context.Context) error
 
 type NativeBookmarks struct {
 	// Has unexported fields.
@@ -910,6 +1053,24 @@ func (p *Ping) Name() string
 func (p *Ping) Ping(ctx context.Context, jid string) (time.Duration, error)
 
 func (p *Ping) Shutdown(context.Context) error
+
+type PingStatus int
+    PingStatus is the outcome of a XEP-0410 self-ping.
+
+const (
+	// PingUntried means no ping has completed yet.
+	PingUntried PingStatus = iota
+	// PingJoined means we are still an occupant.
+	PingJoined
+	// PingJoinedNickChanged means we are joined but another client of ours
+	// changed the nickname (item-not-found).
+	PingJoinedNickChanged
+	// PingDisconnected means we are no longer joined.
+	PingDisconnected
+	// PingTimeout means the room's server could not be reached.
+	PingTimeout
+)
+func (s PingStatus) String() string
 
 type PrivateXML struct {
 	// Has unexported fields.
@@ -1009,6 +1170,40 @@ func ParseRSM(n xmpp.Node) (RSM, error)
 
 func (n RSM) ToNode() xmpp.Node
 
+type ReactionOptions struct {
+	// NoStore omits the XEP-0334 store hint (sent by default, as in Slixmpp).
+	NoStore bool
+	// Type is the message type, e.g. xmpp.MessageGroupChat. Empty omits it.
+	Type xmpp.MessageType
+	// From sets the sender JID, for components.
+	From string
+}
+    ReactionOptions customise Reactions.SendReactions.
+
+type Reactions struct {
+	// Has unexported fields.
+}
+    Reactions implements XEP-0444 and emits a "reactions" event (with the
+    xmpp.Message as data) for each incoming message carrying reactions.
+
+func NewReactions() *Reactions
+
+func (r *Reactions) Dependencies() []string
+
+func (r *Reactions) Description() string
+
+func (r *Reactions) Features() []string
+
+func (r *Reactions) Init(c *xmpp.Client) error
+
+func (r *Reactions) Name() string
+
+func (r *Reactions) SendReactions(to, toID string, reactions []string, options ReactionOptions) error
+    SendReactions sends the full set of reactions for the message toID. An empty
+    reactions list removes all previous reactions.
+
+func (r *Reactions) Shutdown(context.Context) error
+
 type Receipt struct {
 	ID      string
 	Request bool
@@ -1078,6 +1273,26 @@ type SMState struct {
 }
     SMState is a snapshot of XEP-0198 counters and resume information.
 
+type SelfPingChange struct {
+	Key              SelfPingKey
+	Previous, Result PingStatus
+}
+    SelfPingChange is the data of the "muc_ping_changed" and
+    "muc::<resource>::ping_changed" events.
+
+type SelfPingKey struct{ Resource, From string }
+    SelfPingKey identifies a self-ping target: the MUC occupant JID
+    (room@service/nick) and the JID the ping is sent from.
+
+type SpanMention struct {
+	Start, End int
+	Mention
+}
+    SpanMention is a mention together with the body range it applies to.
+
+func Mentions(message xmpp.Message) ([]SpanMention, error)
+    Mentions returns every XEP-0513 mention found in the message markup.
+
 type StanzaID struct{ ID, By string }
 
 func StanzaIDs(message xmpp.Message) []StanzaID
@@ -1131,6 +1346,18 @@ type URLSource struct {
 }
 
 func (s URLSource) ToNode() xmpp.Node
+
+type UploadFileOptions struct {
+	// Service is the upload service JID. When empty it is discovered on
+	// Domain (default: the client's domain).
+	Service, Domain string
+	// ContentType defaults to the type inferred from the filename extension,
+	// then application/octet-stream.
+	ContentType string
+	// From sets the slot request sender, for components.
+	From string
+}
+    UploadFileOptions configures HTTPUpload.UploadFile.
 
 type UploadSlot struct {
 	PutURL  string

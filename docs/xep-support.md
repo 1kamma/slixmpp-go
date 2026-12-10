@@ -46,7 +46,7 @@ Coverage meanings:
 | XEP-0095 | `xep_0095` | Stream Initiation | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0096 | `xep_0096` | SI File Transfer | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0100 | `xep_0100` | Gateway Interaction | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
-| XEP-0106 | `xep_0106` | JID Escaping | **operational** | urn:xmpp:jid:0 | Implemented by xmpp.EscapeLocal and xmpp.UnescapeLocal. |
+| XEP-0106 | `xep_0106` | JID Escaping | **operational** | jid\20escaping | xep_0106 plugin Escape/Unescape, also xmpp.EscapeNode and xmpp.UnescapeNode. |
 | XEP-0107 | `xep_0107` | User Mood | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0108 | `xep_0108` | User Activity | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0115 | `xep_0115` | Entity Capabilities | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
@@ -101,7 +101,7 @@ Coverage meanings:
 | XEP-0353 | `xep_0353` | Jingle Message Initiation | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0356 | `xep_0356` | Privileged Entity | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0359 | `xep_0359` | Unique and Stable Stanza IDs | **operational** | urn:xmpp:sid:0 | Origin and stanza identifiers. |
-| XEP-0363 | `xep_0363` | HTTP File Upload | **client** | urn:xmpp:http:upload:0 | Service discovery, slot requests, and HTTP upload. |
+| XEP-0363 | `xep_0363` | HTTP File Upload | **client** | urn:xmpp:http:upload:0 | Service discovery, slot requests (optional sender for components), UploadFile helper, and HTTP upload. |
 | XEP-0369 | `xep_0369` | MIX-CORE | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0372 | `xep_0372` | References | **payload** | urn:xmpp:reference:0 | Typed references. |
 | XEP-0377 | `xep_0377` | Spam Reporting | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
@@ -113,7 +113,7 @@ Coverage meanings:
 | XEP-0403 | `xep_0403` | MIX-Presence | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0404 | `xep_0404` | MIX-ANON | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0405 | `xep_0405` | MIX-PAM | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
-| XEP-0410 | `xep_0410` | MUC Self-Ping | **client** | urn:xmpp:ping | MUC self-ping. |
+| XEP-0410 | `xep_0410` | MUC Self-Ping | **client** | urn:xmpp:ping | Manual and scheduled self-pings with status tracking; emits `muc_ping_changed` and `muc::OCCUPANT::ping_changed`. |
 | XEP-0421 | `xep_0421` | Anonymous Unique Occupant Identifiers for MUCs | **operational** | urn:xmpp:occupant-id:0 | Occupant identifiers. |
 | XEP-0422 | `xep_0422` | Message Fastening | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0424 | `xep_0424` | Message Retraction | **operational** | urn:xmpp:message-retract:1 | Message retraction and fallback. |
@@ -122,7 +122,7 @@ Coverage meanings:
 | XEP-0437 | `xep_0437` | Room Activity Indicators | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0439 | `xep_0439` | Quick Response | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0441 | `xep_0441` | Message Archive Management Preferences | **client** | urn:xmpp:mam:2 | MAM preference get/set payloads and client API. |
-| XEP-0444 | `xep_0444` | Message Reactions | **operational** | urn:xmpp:reactions:0 | Message reactions. |
+| XEP-0444 | `xep_0444` | Message Reactions | **operational** | urn:xmpp:reactions:0 | Reaction payloads, SendReactions (type/from options), and the "reactions" event. |
 | XEP-0446 | `xep_0446` | File Metadata Element | **payload** | urn:xmpp:file:metadata:0 | File metadata, hashes, dimensions, and thumbnails. |
 | XEP-0447 | `xep_0447` | Stateless File Sharing | **payload** | urn:xmpp:sfs:0 | Stateless file sharing. |
 | XEP-0449 | `xep_0449` | Stickers | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
@@ -138,4 +138,4 @@ Coverage meanings:
 | XEP-0494 | `xep_0494` | Client Access Management | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0502 | `xep_0502` | MUC Activity Indicator | **catalog** | — | Metadata compatibility only; use `xmpp.Node` for custom XML. |
 | XEP-0511 | `xep_0511` | Link Metadata | **payload** | urn:xmpp:link-metadata:0 | Link metadata. |
-| XEP-0513 | `xep_0513` | Explicit Mentions | **operational** | urn:xmpp:mention:0 | Explicit mentions. |
+| XEP-0513 | `xep_0513` | Intentional Mention Markup | **operational** | urn:xmpp:mentions:0 | Intentional mention markup (v0.1.1) in XEP-0394 spans; emits the "mention" event. |

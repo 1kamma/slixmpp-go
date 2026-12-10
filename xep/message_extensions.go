@@ -27,7 +27,7 @@ const (
 	FallbackNS        = "urn:xmpp:fallback:0"
 	ReactionsNS       = "urn:xmpp:reactions:0"
 	ReplyNS           = "urn:xmpp:reply:0"
-	MentionNS         = "urn:xmpp:mention:0"
+	MentionNS         = "urn:xmpp:mentions:0"
 	AttentionNS       = "urn:xmpp:attention:0"
 	DirectMUCInviteNS = "jabber:x:conference"
 	MessageMarkupNS   = "urn:xmpp:markup:0"
@@ -515,46 +515,63 @@ func GetReactions(message xmpp.Message) (id string, reactions []string, ok bool)
 	return id, reactions, true
 }
 
-type Mention struct {
-	URI        string
-	Start, End *int
+// ReactionOptions customise Reactions.SendReactions.
+type ReactionOptions struct {
+	// NoStore omits the XEP-0334 store hint (sent by default, as in Slixmpp).
+	NoStore bool
+	// Type is the message type, e.g. xmpp.MessageGroupChat. Empty omits it.
+	Type xmpp.MessageType
+	// From sets the sender JID, for components.
+	From string
 }
 
-func (m Mention) ToNode() xmpp.Node {
-	n := xmpp.NewNode(MentionNS, "mention")
-	n.SetAttr("uri", m.URI)
-	if m.Start != nil {
-		n.SetAttr("start", strconv.Itoa(*m.Start))
-	}
-	if m.End != nil {
-		n.SetAttr("end", strconv.Itoa(*m.End))
-	}
-	return n
+// Reactions implements XEP-0444 and emits a "reactions" event (with the
+// xmpp.Message as data) for each incoming message carrying reactions.
+type Reactions struct {
+	client  *xmpp.Client
+	handler *xmpp.Handler
 }
-func AddMention(message *xmpp.Message, mention Mention) {
-	message.Extensions = append(message.Extensions, mention.ToNode())
+
+func NewReactions() *Reactions              { return &Reactions{} }
+func (r *Reactions) Name() string           { return "xep_0444" }
+func (r *Reactions) Description() string    { return "XEP-0444: Message Reactions" }
+func (r *Reactions) Dependencies() []string { return []string{"xep_0030", "xep_0334"} }
+func (r *Reactions) Features() []string     { return []string{ReactionsNS} }
+func (r *Reactions) Init(c *xmpp.Client) error {
+	r.client = c
+	r.handler = c.AddHandler("Reaction received", xmpp.MatchAnd(xmpp.MatchKind("message"), xmpp.MatchPayload(ReactionsNS, "reactions")), func(ctx context.Context, c *xmpp.Client, s xmpp.Stanza) error {
+		return c.Events.Emit(ctx, "reactions", asMessage(s))
+	})
+	return nil
 }
-func Mentions(message xmpp.Message) ([]Mention, error) {
-	var out []Mention
-	for _, n := range message.Extensions {
-		if n.Name.Space != MentionNS || n.Name.Local != "mention" {
-			continue
-		}
-		m := Mention{}
-		m.URI, _ = n.AttrValue("uri")
-		for name, target := range map[string]**int{"start": &m.Start, "end": &m.End} {
-			if x, ok := n.AttrValue(name); ok {
-				i, e := strconv.Atoi(x)
-				if e != nil {
-					return nil, e
-				}
-				*target = &i
-			}
-		}
-		out = append(out, m)
+func (r *Reactions) Shutdown(context.Context) error {
+	if r.client != nil && r.handler != nil {
+		r.client.RemoveHandler(r.handler)
 	}
-	return out, nil
+	return nil
 }
+
+// ReactionsMessage builds a message setting reactions to the message toID.
+func ReactionsMessage(to, toID string, reactions []string, options ReactionOptions) xmpp.Message {
+	message := xmpp.Message{To: to, From: options.From, Type: options.Type}
+	SetReactions(&message, toID, reactions...)
+	if !options.NoStore {
+		AddHint(&message, HintStore)
+	}
+	return message
+}
+
+// SendReactions sends the full set of reactions for the message toID.
+// An empty reactions list removes all previous reactions.
+func (r *Reactions) SendReactions(to, toID string, reactions []string, options ReactionOptions) error {
+	if r.client == nil {
+		return fmt.Errorf("xep: reactions plugin is not initialized")
+	}
+	message := ReactionsMessage(to, toID, reactions, options)
+	message.ID = r.client.NextID()
+	return r.client.Send(message)
+}
+
 func AddAttention(message *xmpp.Message) {
 	if message.Extension(AttentionNS, "attention") == nil {
 		message.Extensions = append(message.Extensions, xmpp.NewNode(AttentionNS, "attention"))
@@ -576,9 +593,12 @@ func SetDirectMUCInvite(message *xmpp.Message, room, password, reason, thread st
 	message.Extensions = append(message.Extensions, n)
 }
 
+// MarkupSpan is a XEP-0394 <span/>. Mentions carries XEP-0513 mentions
+// attached to the span.
 type MarkupSpan struct {
 	Start, End int
 	Styles     []string
+	Mentions   []Mention
 }
 type Markup struct {
 	Spans       []MarkupSpan
@@ -595,6 +615,9 @@ func (m Markup) ToNode() xmpp.Node {
 		for _, style := range span.Styles {
 			s.AddChild(xmpp.NewNode(MessageMarkupNS, style))
 		}
+		for _, mention := range span.Mentions {
+			s.AddChild(mention.ToNode())
+		}
 		n.AddChild(s)
 	}
 	for _, q := range m.BlockQuotes {
@@ -610,6 +633,222 @@ func (m Markup) ToNode() xmpp.Node {
 		n.AddChild(x)
 	}
 	return n
+}
+
+// ParseMarkup parses a XEP-0394 <markup/> element, including XEP-0513 mentions.
+func ParseMarkup(n xmpp.Node) (Markup, error) {
+	if n.Name.Space != MessageMarkupNS || n.Name.Local != "markup" {
+		return Markup{}, fmt.Errorf("xep: invalid markup element")
+	}
+	var m Markup
+	rangeOf := func(c xmpp.Node) (int, int, error) {
+		var bounds [2]int
+		for i, name := range []string{"start", "end"} {
+			v, ok := c.AttrValue(name)
+			if !ok {
+				return 0, 0, fmt.Errorf("xep: markup <%s/> missing %s", c.Name.Local, name)
+			}
+			x, err := strconv.Atoi(v)
+			if err != nil {
+				return 0, 0, fmt.Errorf("xep: markup <%s/> invalid %s: %w", c.Name.Local, name, err)
+			}
+			bounds[i] = x
+		}
+		return bounds[0], bounds[1], nil
+	}
+	for _, c := range n.Children() {
+		if c.Name.Space != MessageMarkupNS {
+			continue
+		}
+		start, end, err := rangeOf(c)
+		if err != nil {
+			return Markup{}, err
+		}
+		switch c.Name.Local {
+		case "span":
+			span := MarkupSpan{Start: start, End: end}
+			for _, child := range c.Children() {
+				switch child.Name.Space {
+				case MessageMarkupNS:
+					span.Styles = append(span.Styles, child.Name.Local)
+				case MentionNS:
+					if child.Name.Local == "mention" {
+						span.Mentions = append(span.Mentions, ParseMention(child))
+					}
+				}
+			}
+			m.Spans = append(m.Spans, span)
+		case "bquote":
+			m.BlockQuotes = append(m.BlockQuotes, [2]int{start, end})
+		case "code":
+			m.Codes = append(m.Codes, [2]int{start, end})
+		}
+	}
+	return m, nil
+}
+
+// GetMarkup returns the parsed XEP-0394 markup of message, if present.
+func GetMarkup(message xmpp.Message) (Markup, bool, error) {
+	n := message.Extension(MessageMarkupNS, "markup")
+	if n == nil {
+		return Markup{}, false, nil
+	}
+	m, err := ParseMarkup(*n)
+	return m, true, err
+}
+
+// SetMarkup replaces the XEP-0394 markup of message.
+func SetMarkup(message *xmpp.Message, markup Markup) {
+	removeExtension(message, MessageMarkupNS, "markup")
+	message.Extensions = append(message.Extensions, markup.ToNode())
+}
+
+// MentionType identifies a XEP-0513 mention target type. Constants hold the
+// short names; Mention.ToNode expands them to full type URIs.
+type MentionType string
+
+const (
+	MentionOccupant     MentionType = "occupant"
+	MentionChannel      MentionType = "channel"
+	MentionModerators   MentionType = "moderators"
+	MentionParticipants MentionType = "participants"
+	MentionVisitors     MentionType = "visitors"
+	MentionOwners       MentionType = "owners"
+	MentionAdmins       MentionType = "admins"
+	MentionMembers      MentionType = "members"
+	MentionNone         MentionType = "none"
+	MentionHats         MentionType = "hats"
+)
+
+// MentionTypeURI expands a short mention type ("occupant") to its full URI
+// ("urn:xmpp:mentions:0#occupant"). Values containing ':' or '#' are kept.
+func MentionTypeURI(t MentionType) string {
+	v := string(t)
+	if v == "" || strings.ContainsAny(v, ":#") {
+		return v
+	}
+	return MentionNS + "#" + v
+}
+
+// Short returns the short form of a mention type URI in the XEP-0513 namespace.
+func (t MentionType) Short() MentionType {
+	return MentionType(strings.TrimPrefix(string(t), MentionNS+"#"))
+}
+
+// Mention is a XEP-0513 (v0.1.1) intentional mention carried inside a
+// XEP-0394 markup span.
+type Mention struct {
+	// Type is the mention type; short names are expanded on serialization.
+	// Parsed mentions hold the full URI as received.
+	Type MentionType
+	// Target is the mentioned entity, e.g. an occupant-id or a JID.
+	Target string
+	Active bool
+}
+
+func (m Mention) ToNode() xmpp.Node {
+	n := xmpp.NewNode(MentionNS, "mention")
+	if m.Type != "" {
+		n.SetAttr("type", MentionTypeURI(m.Type))
+	}
+	if m.Target != "" {
+		n.SetAttr("target", m.Target)
+	}
+	if m.Active {
+		n.SetAttr("active", "true")
+	}
+	return n
+}
+
+// ParseMention parses a XEP-0513 <mention/> element.
+func ParseMention(n xmpp.Node) Mention {
+	m := Mention{}
+	if v, ok := n.AttrValue("type"); ok {
+		m.Type = MentionType(v)
+	}
+	m.Target, _ = n.AttrValue("target")
+	active, _ := n.AttrValue("active")
+	m.Active = active == "true" || active == "1"
+	return m
+}
+
+// SpanMention is a mention together with the body range it applies to.
+type SpanMention struct {
+	Start, End int
+	Mention
+}
+
+// AddMention attaches mention to the [start, end) body range, reusing an
+// existing markup span with the same range or creating one.
+func AddMention(message *xmpp.Message, start, end int, mention Mention) error {
+	markup, _, err := GetMarkup(*message)
+	if err != nil {
+		return err
+	}
+	added := false
+	for i := range markup.Spans {
+		if markup.Spans[i].Start == start && markup.Spans[i].End == end {
+			markup.Spans[i].Mentions = append(markup.Spans[i].Mentions, mention)
+			added = true
+			break
+		}
+	}
+	if !added {
+		markup.Spans = append(markup.Spans, MarkupSpan{Start: start, End: end, Mentions: []Mention{mention}})
+	}
+	SetMarkup(message, markup)
+	return nil
+}
+
+// Mentions returns every XEP-0513 mention found in the message markup.
+func Mentions(message xmpp.Message) ([]SpanMention, error) {
+	markup, ok, err := GetMarkup(message)
+	if err != nil || !ok {
+		return nil, err
+	}
+	var out []SpanMention
+	for _, span := range markup.Spans {
+		for _, m := range span.Mentions {
+			out = append(out, SpanMention{Start: span.Start, End: span.End, Mention: m})
+		}
+	}
+	return out, nil
+}
+
+// MentionsPlugin implements XEP-0513 and emits a "mention" event (with the
+// xmpp.Message as data) for each incoming message carrying a mention.
+type MentionsPlugin struct {
+	client  *xmpp.Client
+	handler *xmpp.Handler
+}
+
+func NewMentions() *MentionsPlugin { return &MentionsPlugin{} }
+
+func (p *MentionsPlugin) Name() string        { return "xep_0513" }
+func (p *MentionsPlugin) Description() string { return "XEP-0513: Intentional Mention Markup" }
+func (p *MentionsPlugin) Dependencies() []string {
+	return []string{"xep_0030", "xep_0394"}
+}
+func (p *MentionsPlugin) Features() []string { return []string{MentionNS} }
+func (p *MentionsPlugin) Init(c *xmpp.Client) error {
+	p.client = c
+	p.handler = c.AddHandler("Intentional Mention", xmpp.MatchAnd(xmpp.MatchKind("message"), xmpp.MatchPayload(MessageMarkupNS, "markup")), func(ctx context.Context, c *xmpp.Client, s xmpp.Stanza) error {
+		message := asMessage(s)
+		markup := message.Extension(MessageMarkupNS, "markup")
+		for _, span := range markup.Children() {
+			if span.Name.Space == MessageMarkupNS && span.Name.Local == "span" && span.Child(MentionNS, "mention") != nil {
+				return c.Events.Emit(ctx, "mention", message)
+			}
+		}
+		return nil
+	})
+	return nil
+}
+func (p *MentionsPlugin) Shutdown(context.Context) error {
+	if p.client != nil && p.handler != nil {
+		p.client.RemoveHandler(p.handler)
+	}
+	return nil
 }
 
 type CallInviteAction string
@@ -694,11 +933,11 @@ func init() {
 	registerSpecialized(421, staticPlugin(421, OccupantIDNS))
 	registerSpecialized(424, staticPlugin(424, RetractionNS, FallbackNS))
 	registerSpecialized(428, staticPlugin(428, FallbackNS))
-	registerSpecialized(444, staticPlugin(444, ReactionsNS))
+	registerSpecialized(444, func() xmpp.Plugin { return NewReactions() })
 	registerSpecialized(461, staticPlugin(461, ReplyNS, FallbackNS))
 	registerSpecialized(482, staticPlugin(482, CallInvitesNS))
 	registerSpecialized(490, staticPlugin(490, DisplayedSyncNS))
-	registerSpecialized(513, staticPlugin(513, MentionNS))
+	registerSpecialized(513, func() xmpp.Plugin { return NewMentions() })
 }
 
 var _ = strings.Builder{}

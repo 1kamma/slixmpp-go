@@ -2,10 +2,13 @@ package xep
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -305,6 +308,12 @@ func (u *HTTPUpload) Shutdown(context.Context) error { return nil }
 
 // RequestSlot requests a PUT/GET slot from an upload service.
 func (u *HTTPUpload) RequestSlot(ctx context.Context, service, filename, mediaType string, size int64) (UploadSlot, error) {
+	return u.RequestSlotFrom(ctx, "", service, filename, mediaType, size)
+}
+
+// RequestSlotFrom is RequestSlot with an explicit IQ sender, for components.
+// An empty from leaves the attribute unset.
+func (u *HTTPUpload) RequestSlotFrom(ctx context.Context, from, service, filename, mediaType string, size int64) (UploadSlot, error) {
 	if u.client == nil {
 		return UploadSlot{}, fmt.Errorf("xep: HTTP upload plugin is not initialized")
 	}
@@ -321,6 +330,7 @@ func (u *HTTPUpload) RequestSlot(ctx context.Context, service, filename, mediaTy
 		request.SetAttr("content-type", mediaType)
 	}
 	response, err := u.client.RequestIQ(ctx, xmpp.IQ{
+		From:     from,
 		To:       service,
 		Type:     xmpp.IQGet,
 		Payloads: []xmpp.Node{request},
@@ -388,6 +398,61 @@ func (u *HTTPUpload) Upload(ctx context.Context, slot UploadSlot, body io.Reader
 	return nil
 }
 
+// UploadFileOptions configures HTTPUpload.UploadFile.
+type UploadFileOptions struct {
+	// Service is the upload service JID. When empty it is discovered on
+	// Domain (default: the client's domain).
+	Service, Domain string
+	// ContentType defaults to the type inferred from the filename extension,
+	// then application/octet-stream.
+	ContentType string
+	// From sets the slot request sender, for components.
+	From string
+}
+
+// ErrFileTooBig is returned by UploadFile when the service advertises a
+// smaller max-file-size than the file.
+var ErrFileTooBig = errors.New("xep: file exceeds the upload service maximum size")
+
+// UploadFile discovers a service (unless given), requests a slot, uploads
+// body, and returns the GET URL, mirroring Slixmpp's upload_file.
+func (u *HTTPUpload) UploadFile(ctx context.Context, filename string, size int64, body io.Reader, options UploadFileOptions) (string, error) {
+	if u.client == nil {
+		return "", fmt.Errorf("xep: HTTP upload plugin is not initialized")
+	}
+	service := options.Service
+	if service == "" {
+		domain := options.Domain
+		if domain == "" {
+			domain = u.client.JID().Domain
+		}
+		var maxSize int64
+		var err error
+		service, maxSize, err = u.Discover(ctx, domain)
+		if err != nil {
+			return "", err
+		}
+		if maxSize > 0 && size > maxSize {
+			return "", fmt.Errorf("%w: %d > %d", ErrFileTooBig, size, maxSize)
+		}
+	}
+	contentType := options.ContentType
+	if contentType == "" {
+		contentType = mime.TypeByExtension(filepath.Ext(filename))
+	}
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	slot, err := u.RequestSlotFrom(ctx, options.From, service, filepath.Base(filename), contentType, size)
+	if err != nil {
+		return "", err
+	}
+	if err := u.Upload(ctx, slot, body, size, contentType); err != nil {
+		return "", err
+	}
+	return slot.GetURL, nil
+}
+
 // Discover locates a compatible upload service and advertised maximum size.
 func (u *HTTPUpload) Discover(ctx context.Context, domain string) (service string, maxSize int64, err error) {
 	plugin, ok := u.client.Plugins.Get("xep_0030")
@@ -427,50 +492,9 @@ func (u *HTTPUpload) Discover(ctx context.Context, domain string) (service strin
 	return "", 0, fmt.Errorf("xep: no HTTP upload service discovered")
 }
 
-// MUCSelfPing implements XEP-0410 using the loaded MUC and ping plugins.
-type MUCSelfPing struct {
-	muc  *MUC
-	ping *Ping
-}
-
-// NewMUCSelfPing creates a MUC self-ping plugin.
-func NewMUCSelfPing() *MUCSelfPing { return &MUCSelfPing{} }
-
-func (m *MUCSelfPing) Name() string        { return "xep_0410" }
-func (m *MUCSelfPing) Description() string { return "XEP-0410 MUC Self-Ping" }
-func (m *MUCSelfPing) Dependencies() []string {
-	return []string{"xep_0045", "xep_0199"}
-}
-func (m *MUCSelfPing) Features() []string { return nil }
-func (m *MUCSelfPing) Init(client *xmpp.Client) error {
-	mucPlugin, _ := client.Plugins.Get("xep_0045")
-	pingPlugin, _ := client.Plugins.Get("xep_0199")
-	var ok bool
-	m.muc, ok = mucPlugin.(*MUC)
-	if !ok {
-		return fmt.Errorf("xep: unexpected MUC plugin type")
-	}
-	m.ping, ok = pingPlugin.(*Ping)
-	if !ok {
-		return fmt.Errorf("xep: unexpected ping plugin type")
-	}
-	return nil
-}
-func (m *MUCSelfPing) Shutdown(context.Context) error { return nil }
-
-// Ping checks whether the current room occupant is still present.
-func (m *MUCSelfPing) Ping(ctx context.Context, room string) (time.Duration, error) {
-	state, ok := m.muc.Room(room)
-	if !ok || !state.Joined {
-		return 0, fmt.Errorf("xep: not joined to %s", room)
-	}
-	return m.ping.Ping(ctx, xmpp.BareJIDString(room)+"/"+state.Nick)
-}
-
 func init() {
 	registerSpecialized(48, func() xmpp.Plugin { return NewLegacyBookmarks() })
 	registerSpecialized(49, func() xmpp.Plugin { return NewPrivateXML() })
 	registerSpecialized(363, func() xmpp.Plugin { return NewHTTPUpload() })
 	registerSpecialized(402, func() xmpp.Plugin { return NewNativeBookmarks() })
-	registerSpecialized(410, func() xmpp.Plugin { return NewMUCSelfPing() })
 }

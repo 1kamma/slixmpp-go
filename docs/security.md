@@ -9,6 +9,15 @@
 - SCRAM verifies the server signature.
 - Certificate verification uses the account domain by default, even when SRV
   or `Address` points to another host.
+- `see-other-host` stream errors (RFC 6120 §4.9.3.19) are followed only when
+  received on a TLS-protected stream, at most `Config.MaxRedirects` times per
+  `Connect` (default 5; negative disables). Only the host and port change: the
+  stream `to`, TLS server name, and credentials still refer to the account
+  domain, so a redirect target must present a certificate for that domain.
+  Redirects received before TLS are ignored and surface as a `*xmpp.StreamError`.
+  This matches the Slixmpp 1.18 security fix. Redirects after the session has
+  started are reported through the `stream_error` event but not followed,
+  because the client does not reconnect automatically.
 
 Never use `tls.Config.InsecureSkipVerify` or
 `Config.InsecureAllowPlainAuth` in production.

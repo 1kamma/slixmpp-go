@@ -119,6 +119,55 @@ func (c *Client) Connect(parent context.Context) error {
 	if err != nil {
 		return err
 	}
+	maxRedirects := c.cfg.MaxRedirects
+	for redirects := 0; ; redirects++ {
+		err := c.connectOnce(ctx, address)
+		var redirect *redirectError
+		if !errors.As(err, &redirect) {
+			return err
+		}
+		// RFC 6120 §4.9.3.19: only the host and port change; the stream "to",
+		// TLS server name, and credentials still refer to the original domain.
+		if redirects+1 > maxRedirects {
+			c.debugf("refusing see-other-host to %s: exceeded %d redirects", redirect.address, maxRedirects)
+			return fmt.Errorf("xmpp: exceeded maximum of %d see-other-host redirects: %w", maxRedirects, redirect.streamErr)
+		}
+		c.debugf("following see-other-host redirect to %s", redirect.address)
+		address = redirect.address
+	}
+}
+
+// redirectError signals that a TLS-protected stream asked us to reconnect elsewhere.
+type redirectError struct {
+	address   string
+	streamErr *StreamError
+}
+
+func (e *redirectError) Error() string { return e.streamErr.Error() }
+func (e *redirectError) Unwrap() error { return e.streamErr }
+
+// streamOpenError converts a stream-opening failure into a redirect when the
+// server sent see-other-host over a TLS-protected stream. Redirects received
+// on unprotected streams are ignored, since a network attacker could inject
+// them (RFC 6120 §4.9.3.19).
+func (c *Client) streamOpenError(err error, stage string) error {
+	var streamErr *StreamError
+	if errors.As(err, &streamErr) {
+		_ = c.Events.Emit(c.ctx, "stream_error", streamErr)
+		if streamErr.Condition == "see-other-host" {
+			if !c.tlsActive() {
+				c.debugf("ignoring see-other-host received without TLS")
+			} else if address, perr := parseSeeOtherHost(streamErr.SeeOtherHost); perr != nil {
+				c.debugf("ignoring see-other-host: %v", perr)
+			} else {
+				return &redirectError{address: address, streamErr: streamErr}
+			}
+		}
+	}
+	return fmt.Errorf("xmpp: %s: %w", stage, err)
+}
+
+func (c *Client) connectOnce(ctx context.Context, address string) error {
 	c.debugf("connecting TCP to %s", address)
 	conn, err := c.cfg.Dialer.DialContext(ctx, "tcp", address)
 	if err != nil {
@@ -140,7 +189,7 @@ func (c *Client) Connect(parent context.Context) error {
 	c.setConn(conn)
 	features, err := c.openAndReadFeatures()
 	if err != nil {
-		return c.failConnect(conn, fmt.Errorf("xmpp: open stream: %w", err))
+		return c.failConnect(conn, c.streamOpenError(err, "open stream"))
 	}
 	if !c.cfg.DirectTLS {
 		if features.Child(startTLSNS, "starttls") != nil {
@@ -150,7 +199,7 @@ func (c *Client) Connect(parent context.Context) error {
 			}
 			features, err = c.openAndReadFeatures()
 			if err != nil {
-				return c.failConnect(c.currentConn(), fmt.Errorf("xmpp: reopen stream after TLS: %w", err))
+				return c.failConnect(c.currentConn(), c.streamOpenError(err, "reopen stream after TLS"))
 			}
 		} else if c.cfg.RequireTLS {
 			return c.failConnect(conn, ErrTLSRequired)
@@ -162,7 +211,7 @@ func (c *Client) Connect(parent context.Context) error {
 	c.debugf("SASL authentication succeeded")
 	features, err = c.openAndReadFeatures()
 	if err != nil {
-		return c.failConnect(c.currentConn(), fmt.Errorf("xmpp: reopen stream after authentication: %w", err))
+		return c.failConnect(c.currentConn(), c.streamOpenError(err, "reopen stream after authentication"))
 	}
 	if features.Child(bindNS, "bind") == nil {
 		return c.failConnect(c.currentConn(), fmt.Errorf("xmpp: server did not advertise resource binding"))
@@ -261,6 +310,9 @@ func (c *Client) openAndReadFeatures() (Node, error) {
 	if err != nil {
 		return Node{}, err
 	}
+	if IsStreamError(features) {
+		return Node{}, ParseStreamError(features)
+	}
 	if features.Name.Local != "features" || features.Name.Space != streamNS {
 		return Node{}, fmt.Errorf("xmpp: expected stream features, received <%s>", features.Name.Local)
 	}
@@ -277,6 +329,9 @@ func (c *Client) startTLS(ctx context.Context) error {
 	response, err := c.readTopLevelNode()
 	if err != nil {
 		return err
+	}
+	if IsStreamError(response) {
+		return ParseStreamError(response)
 	}
 	if response.Name.Space != startTLSNS || response.Name.Local != "proceed" {
 		return fmt.Errorf("xmpp: STARTTLS rejected with <%s>", response.Name.Local)
@@ -458,8 +513,13 @@ func (c *Client) readLoop() {
 			}
 			return
 		}
-		if node.Name.Local == "error" && node.Name.Space == streamNS {
-			c.reportError(fmt.Errorf("xmpp: stream error: %s", node.MustXML()))
+		if IsStreamError(node) {
+			// Redirects after session start are not followed: the client
+			// does not reconnect automatically. Applications may observe
+			// the "stream_error" event and reconnect with Config.Address.
+			streamErr := ParseStreamError(node)
+			_ = c.Events.Emit(c.ctx, "stream_error", streamErr)
+			c.reportError(streamErr)
 			return
 		}
 		if node.Name.Local != "message" && node.Name.Local != "presence" && node.Name.Local != "iq" {

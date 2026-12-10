@@ -76,7 +76,7 @@ value, _ := extension.AttrValue("name")
 
 ## Plugin names
 
-The complete Slixmpp 1.17 plugin-name catalog is present, so configuration can
+The complete Slixmpp 1.18 plugin-name catalog is present, so configuration can
 continue to refer to `xep_0030`, `xep_0045`, and similar names. Check
 `docs/xep-support.md` before assuming behavioral parity. Catalog-only plugins
 are metadata placeholders and advertise no protocol feature.

@@ -84,6 +84,16 @@ func TestClientSTARTTLSPlainBindPresenceAndMessage(t *testing.T) {
 }
 
 func runTestXMPPServer(listener net.Listener, certificate tls.Certificate, stop <-chan struct{}) error {
+	return runTestXMPPServerObserved(listener, certificate, stop, nil)
+}
+
+// testServerObservation records what the client presented after TLS.
+type testServerObservation struct {
+	ServerName string
+	StreamTo   string
+}
+
+func runTestXMPPServerObserved(listener net.Listener, certificate tls.Certificate, stop <-chan struct{}, observed chan<- testServerObservation) error {
 	conn, err := listener.Accept()
 	if err != nil {
 		return err
@@ -115,8 +125,18 @@ func runTestXMPPServer(listener net.Listener, certificate tls.Certificate, stop 
 	}
 	conn = tlsConn
 	decoder = xml.NewDecoder(conn)
-	if _, err := readTestStreamStart(decoder); err != nil {
+	postTLS, err := readTestStreamStart(decoder)
+	if err != nil {
 		return fmt.Errorf("post-TLS stream: %w", err)
+	}
+	if observed != nil {
+		obs := testServerObservation{ServerName: tlsConn.ConnectionState().ServerName}
+		for _, attr := range postTLS.Attr {
+			if attr.Name.Local == "to" {
+				obs.StreamTo = attr.Value
+			}
+		}
+		observed <- obs
 	}
 	if _, err := io.WriteString(conn, "<stream:stream from='example.org' id='post-tls' version='1.0' xmlns='jabber:client' xmlns:stream='http://etherx.jabber.org/streams'><stream:features><mechanisms xmlns='urn:ietf:params:xml:ns:xmpp-sasl'><mechanism>PLAIN</mechanism></mechanisms></stream:features>"); err != nil {
 		return err

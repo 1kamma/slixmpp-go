@@ -23,11 +23,15 @@ type Config struct {
 	Resolver                                      *net.Resolver
 	Dialer                                        *net.Dialer
 	ConnectTimeout, IQTimeout, KeepAlive          time.Duration
-	AutoPresence, DisableAutoPresence             bool
-	InitialPresence                               Presence
-	Language, UserAgent                           string
-	Debug, DebugXML                               bool
-	Logger                                        Logger
+	// MaxRedirects bounds how many see-other-host redirects one Connect call
+	// follows. Zero selects DefaultMaxRedirects; a negative value disables
+	// redirects. Redirects are only honoured on TLS-protected streams.
+	MaxRedirects                      int
+	AutoPresence, DisableAutoPresence bool
+	InitialPresence                   Presence
+	Language, UserAgent               string
+	Debug, DebugXML                   bool
+	Logger                            Logger
 }
 
 // DefaultConfig returns secure client defaults.
@@ -52,6 +56,11 @@ func (c Config) normalized() Config {
 	}
 	if c.Dialer == nil {
 		c.Dialer = &net.Dialer{Timeout: c.ConnectTimeout, KeepAlive: 30 * time.Second}
+	}
+	if c.MaxRedirects == 0 {
+		c.MaxRedirects = DefaultMaxRedirects
+	} else if c.MaxRedirects < 0 {
+		c.MaxRedirects = 0
 	}
 	if len(c.SASLMechanisms) == 0 {
 		c.SASLMechanisms = []string{"SCRAM-SHA-256", "SCRAM-SHA-1", "EXTERNAL", "PLAIN", "ANONYMOUS"}

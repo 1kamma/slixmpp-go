@@ -26,7 +26,7 @@ if err := xep.RegisterAll(client); err != nil {
 }
 ```
 
-This registers every Slixmpp 1.17 plugin name. It does not load all plugins and
+This registers every Slixmpp 1.18 plugin name. It does not load all plugins and
 it does not advertise catalog-only XEPs.
 
 Load a baseline:

@@ -1,7 +1,7 @@
 # slixmpp-go
 
 A unified, Go-native XMPP client/component library inspired by the public
-architecture and plugin surfaces of **Slixmpp 1.17** and
+architecture and plugin surfaces of **Slixmpp 1.18** and
 **slixmpp-omemo 2.2**.
 
 The repository combines:
@@ -9,7 +9,7 @@ The repository combines:
 - an RFC 6120/6121 client stream;
 - XEP-0114 external components;
 - Slixmpp-style events, stanza matchers, plugin dependencies, and scoped APIs;
-- a complete catalog of the `xep_NNNN` names documented by Slixmpp 1.17;
+- a complete catalog of the `xep_NNNN` names documented by Slixmpp 1.18;
 - typed and tested implementations for the most commonly deployed XEPs;
 - the XMPP/PEP/trust/envelope layer needed by legacy OMEMO;
 - examples, migration notes, a generated support matrix, and tests.

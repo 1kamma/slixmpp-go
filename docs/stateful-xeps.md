@@ -94,7 +94,51 @@ upload := plugin.(*xep.HTTPUpload)
 service, maxSize, err := upload.Discover(ctx, client.JID().Domain)
 slot, err := upload.RequestSlot(ctx, service, "photo.jpg", "image/jpeg", size)
 err = upload.Upload(ctx, slot, file, size, "image/jpeg")
+
+// Or in one call, like Slixmpp's upload_file. From sets the IQ sender for
+// components (Slixmpp's ifrom); RequestSlotFrom does the same for slots.
+url, err := upload.UploadFile(ctx, "photo.jpg", size, file, xep.UploadFileOptions{From: "user@component.example"})
 ```
 
 HTTPS is required by default. Set `AllowInsecureHTTP` only in a local test
 environment.
+
+## MUC self-ping (XEP-0410)
+
+```go
+plugin, _ := xep.Load(client, 410)
+selfPing := plugin.(*xep.MUCSelfPing)
+
+// One-off ping, classified per XEP-0410.
+status, err := selfPing.SendSelfPing(ctx, "room@muc.example/nick", "", 0)
+
+// Scheduled pings after Interval (default 15 min) of room inactivity.
+selfPing.EnableSelfPing("room@muc.example/nick", "", 0, 0)
+client.Events.On("muc::room@muc.example/nick::ping_changed", func(ctx context.Context, e xmpp.Event) error {
+	change := e.Data.(xep.SelfPingChange)
+	if change.Result == xep.PingDisconnected {
+		// rejoin
+	}
+	return nil
+})
+```
+
+`muc_ping_changed` fires for every target; the targeted
+`muc::<occupant JID>::ping_changed` event fires only for that occupant. Call
+`UpdateNick` after a nickname change and `DisableSelfPing` after leaving.
+
+## Reactions and mentions (XEP-0444/XEP-0513)
+
+```go
+plugin, _ := xep.Load(client, 444)
+reactions := plugin.(*xep.Reactions)
+err := reactions.SendReactions("room@muc.example", stanzaID, []string{"👍"},
+	xep.ReactionOptions{Type: xmpp.MessageGroupChat})
+
+msg := xmpp.Message{To: "room@muc.example", Type: xmpp.MessageGroupChat, Body: "Hello, Alice!"}
+err = xep.AddMention(&msg, 7, 12, xep.Mention{Type: xep.MentionOccupant, Target: occupantID})
+```
+
+XEP-0513 mentions follow v0.1.1, as in Slixmpp 1.18: they sit inside XEP-0394
+`<span/>` elements in the `urn:xmpp:mentions:0` namespace. Loaded plugins emit
+`reactions` and `mention` events with the incoming `xmpp.Message`.

@@ -108,3 +108,9 @@ func EscapeLocal(local string) string { return escapeLocalReplacer.Replace(local
 
 // UnescapeLocal reverses XEP-0106 localpart escaping.
 func UnescapeLocal(local string) string { return unescapeLocalReplacer.Replace(local) }
+
+// EscapeNode is EscapeLocal under Slixmpp's escape_node name.
+func EscapeNode(node string) string { return EscapeLocal(node) }
+
+// UnescapeNode is UnescapeLocal under Slixmpp's unescape_node name.
+func UnescapeNode(node string) string { return UnescapeLocal(node) }

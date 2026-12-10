@@ -26,7 +26,7 @@ if err := xep.RegisterAll(client); err != nil {
 }
 ```
 
-Every documented Slixmpp 1.17 `xep_NNNN` name gets a factory. Implemented
+Every documented Slixmpp 1.18 `xep_NNNN` name gets a factory. Implemented
 entries construct a typed plugin. Catalog-only entries construct
 `xep.GenericPlugin` and advertise no features.
 
@@ -46,6 +46,15 @@ Equivalent numeric helper:
 
 ```go
 plugin, err := xep.Load(client, 30)
+```
+
+To load every catalog plugin except a few (Slixmpp's
+`register_plugins(exclude=...)`):
+
+```go
+if err := xep.LoadAll(client, "xep_0313", "xep_0410"); err != nil {
+	return err
+}
 ```
 
 ## Supplying configured plugins
