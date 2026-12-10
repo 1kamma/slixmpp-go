@@ -34,7 +34,10 @@ outside the XML layer.
 
 ## Logging
 
-SASL payloads are redacted from debug XML logs. Message bodies, JIDs, room
+SASL payloads and the XEP-0114 handshake digest (which would allow an offline
+attack on the component secret) never reach the logger: credential-bearing
+elements are written through a separate, non-logging path and only a
+`[redacted]` placeholder is logged. Message bodies, JIDs, room
 subjects, URLs, and extension payloads are not. Treat `DebugXML` as sensitive.
 
 ## HTTP upload

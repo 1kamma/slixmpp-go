@@ -34,9 +34,19 @@ reply.From = incoming.To
 err := component.Send(reply)
 ```
 
-XEP-0114's SHA-1 handshake is retained solely because the protocol requires it.
-Use a protected network path or direct TLS where supported, and use a strong,
-unique component secret.
+XEP-0114's SHA-1 handshake is retained solely because the protocol requires it:
+servers verify exactly `hex(SHA-1(stream id + secret))`, so no stronger
+algorithm can interoperate. Anyone who observes the handshake can attempt an
+offline guessing attack on the secret, so:
+
+- use direct TLS (`cfg.DirectTLS = true`) where the server supports it, or a
+  loopback/private network path to the server;
+- use a long, random, unique secret (for example 32 random bytes,
+  base64-encoded), never a human-chosen password;
+- keep the handshake out of logs (the library never logs it, even with
+  `DebugXML`).
+
+Static analysers flag this SHA-1 use; it is an accepted, documented exception.
 
 Run the example:
 

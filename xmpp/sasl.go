@@ -105,7 +105,7 @@ func (c *Client) simpleSASL(mechanism string, initial []byte) error {
 	if initial != nil {
 		auth.AddText(base64.StdEncoding.EncodeToString(initial))
 	}
-	if err := c.writeNode(auth); err != nil {
+	if err := c.writeSecretNode(auth); err != nil {
 		return err
 	}
 	response, err := c.readTopLevelNode()
@@ -132,7 +132,7 @@ func (c *Client) authSCRAM(hashFactory func() hash.Hash, mechanism string) error
 	clientFirst := "n,," + clientFirstBare
 	auth := NewTextNode(saslNS, "auth", base64.StdEncoding.EncodeToString([]byte(clientFirst)))
 	auth.SetAttr("mechanism", mechanism)
-	if err := c.writeNode(auth); err != nil {
+	if err := c.writeSecretNode(auth); err != nil {
 		return err
 	}
 	challenge, err := c.readTopLevelNode()
@@ -177,7 +177,7 @@ func (c *Client) authSCRAM(hashFactory func() hash.Hash, mechanism string) error
 	serverKey := hmacDigest(hashFactory, salted, []byte("Server Key"))
 	expectedSignature := hmacDigest(hashFactory, serverKey, []byte(authMessage))
 	response := NewTextNode(saslNS, "response", base64.StdEncoding.EncodeToString([]byte(clientFinal)))
-	if err := c.writeNode(response); err != nil {
+	if err := c.writeSecretNode(response); err != nil {
 		return err
 	}
 	final, err := c.readTopLevelNode()

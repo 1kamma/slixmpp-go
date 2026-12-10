@@ -713,25 +713,55 @@ func (c *Client) writeStanza(stanza Stanza) error {
 	return c.writeRaw(data, true)
 }
 func (c *Client) writeNode(node Node) error {
+	data, err := encodeNode(node)
+	if err != nil {
+		return err
+	}
+	return c.writeRaw(data, true)
+}
+
+// writeSecretNode writes an element that carries credentials or
+// credential-derived material (SASL payloads, the XEP-0114 handshake).
+// The serialized bytes never reach a logger; DebugXML logs only a fixed
+// placeholder naming the element.
+func (c *Client) writeSecretNode(node Node) error {
+	data, err := encodeNode(node)
+	if err != nil {
+		return err
+	}
+	if err := c.writeBytes(data); err != nil {
+		return err
+	}
+	c.debugRedacted("TX", node.Name.Local)
+	return nil
+}
+
+func encodeNode(node Node) ([]byte, error) {
 	var b bytes.Buffer
 	enc := xml.NewEncoder(&b)
 	if err := enc.Encode(node); err != nil {
-		return err
+		return nil, err
 	}
 	if err := enc.Flush(); err != nil {
-		return err
+		return nil, err
 	}
-	return c.writeRaw(b.Bytes(), true)
+	return b.Bytes(), nil
 }
+
 func (c *Client) writeRaw(data []byte, logXML bool) error {
+	if logXML {
+		c.debugXML("TX", data)
+	}
+	return c.writeBytes(data)
+}
+
+// writeBytes writes to the transport without any logging.
+func (c *Client) writeBytes(data []byte) error {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
 	conn := c.currentConn()
 	if conn == nil {
 		return ErrNotConnected
-	}
-	if logXML {
-		c.debugXML("TX", data)
 	}
 	for len(data) > 0 {
 		n, err := conn.Write(data)
@@ -779,11 +809,31 @@ func (c *Client) debugXML(direction string, data []byte) {
 		return
 	}
 	text := strings.TrimSpace(string(data))
-	if strings.Contains(text, "<auth") || strings.Contains(text, "<response") {
-		text = "<redacted-sasl/>"
+	// Defence in depth for RawSend: credential writes inside the library use
+	// writeSecretNode and never get here.
+	if containsSensitiveElement(text) {
+		text = "<redacted/>"
 	}
 	c.cfg.Logger.Printf("%s %s", direction, text)
 }
+
+// debugRedacted logs that an element was exchanged without its content.
+func (c *Client) debugRedacted(direction, element string) {
+	if !c.cfg.DebugXML || c.cfg.Logger == nil {
+		return
+	}
+	c.cfg.Logger.Printf("%s <%s>[redacted]</%s>", direction, element, element)
+}
+
+func containsSensitiveElement(text string) bool {
+	for _, marker := range []string{"<auth", "<response", "<handshake", ":auth", ":response", ":handshake"} {
+		if strings.Contains(text, marker) {
+			return true
+		}
+	}
+	return false
+}
+
 func escapeXMLAttribute(value string) string {
 	var b bytes.Buffer
 	_ = xml.EscapeText(&b, []byte(value))

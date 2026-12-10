@@ -71,9 +71,8 @@ func (c *Client) connectComponent(parent context.Context) error {
 	if streamID == "" {
 		return c.failConnect(conn, fmt.Errorf("xmpp: component stream did not include an id"))
 	}
-	digest := sha1.Sum([]byte(streamID + c.cfg.ComponentSecret))
-	handshake := NewTextNode(componentNS, "handshake", hex.EncodeToString(digest[:]))
-	if err := c.writeNode(handshake); err != nil {
+	handshake := NewTextNode(componentNS, "handshake", componentHandshakeDigest(streamID, c.cfg.ComponentSecret))
+	if err := c.writeSecretNode(handshake); err != nil {
 		return c.failConnect(conn, err)
 	}
 	response, err := c.readTopLevelNode()
@@ -85,4 +84,19 @@ func (c *Client) connectComponent(parent context.Context) error {
 	}
 	_ = conn.SetDeadline(time.Time{})
 	return c.finishConnect()
+}
+
+// componentHandshakeDigest computes the XEP-0114 §3 handshake value:
+// lowercase hex of SHA-1(streamID + secret).
+//
+// SHA-1 is mandated by the protocol; every XEP-0114 server verifies exactly
+// this value, so no other algorithm can interoperate. SHA-1's collision
+// weakness is not relevant to this per-stream challenge-response. The real
+// exposure is an offline guessing attack by anyone who observes the digest,
+// which is mitigated by protecting the transport (DirectTLS or a private
+// link), using a high-entropy secret, and never logging the handshake
+// (see writeSecretNode).
+func componentHandshakeDigest(streamID, secret string) string {
+	sum := sha1.Sum([]byte(streamID + secret)) // #nosec G401 -- mandated by XEP-0114 §3; see doc comment.
+	return hex.EncodeToString(sum[:])
 }

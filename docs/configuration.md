@@ -118,7 +118,8 @@ cfg.DebugXML = true
 cfg.Logger = log.Default()
 ```
 
-SASL `<auth/>` and `<response/>` payloads are redacted. Stanza bodies are not;
+SASL `<auth/>`/`<response/>` payloads and the XEP-0114 `<handshake/>` digest
+are never logged; only a `[redacted]` placeholder is written. Stanza bodies are not;
 therefore XML logging can expose message content and should be disabled in
 normal production operation.
 

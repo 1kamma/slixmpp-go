@@ -24,7 +24,7 @@ func main() {
 		resource  = flag.String("resource", "slixmpp-go-echo", "resource to bind")
 		directTLS = flag.Bool("direct-tls", false, "use direct TLS instead of STARTTLS")
 		debug     = flag.Bool("debug", false, "enable connection diagnostics")
-		debugXML  = flag.Bool("debug-xml", false, "log stanza XML; SASL payloads are redacted")
+		debugXML  = flag.Bool("debug-xml", false, "log stanza XML; credentials are redacted")
 	)
 	flag.Parse()
 
